@@ -211,3 +211,59 @@ config.yaml의 `site` 항목. 생성물: `site/index.html`, `site/tickers/{TSLA,
 - 아이콘은 SVG만 있습니다. 아이폰 홈 화면용 PNG 아이콘은 허용된 라이브러리로 만들 수 없어 넣지 않았습니다.
 - GitHub Actions 워크플로는 저장소에 올라갔지만 실제 실행 결과는 아직 확인하지 못했습니다.
   Cloudflare secrets와 `CLOUDFLARE_PROJECT_NAME` 변수가 없으면 배포 단계에서 실패합니다.
+
+
+# purge 검사 테스트 추가 (2026-12-18)
+
+미래 정보 누수 점검(코드 근거 + 실제 데이터 실측, 5개 항목 모두 누수 없음) 뒤에, 임시 스크립트로 했던
+purge·보정 검사를 `tests/test_purge.py`로 옮겼습니다. 합성 일봉으로 변수와 라벨을 만들고, 행마다
+"라벨이 마지막으로 보는 날짜"를 구해 검사합니다. `src/` 코드는 바꾸지 않았습니다.
+
+- 학습 행의 라벨이 테스트 시작일 이후를 보지 않는지(모든 horizon·모든 분할)
+- 조기 종료용 적합 구간의 라벨이 검증 구간을 보지 않는지
+- 개발 구간의 라벨이 최종 확인 구간을 보지 않는지
+- 확률 보정 자료가 테스트 구간을 보지 않는지, 학습 날짜 밖의 라벨을 바꿔도 보정 결과가 그대로인지
+- 검사가 실제로 위반을 잡는지: purge 간격을 5·10·19일로 줄인 경우, 한 종목에 거래일 구멍이 있는 경우
+
+실행: `python -m pytest` → 89 passed (새 테스트 10개). 재학습 워크플로는 학습 전에 pytest를 돌리므로 매주 자동으로 검사됩니다.
+
+한계: 이 테스트는 합성 데이터로 분할·라벨 코드의 성질을 검사합니다. 실제 데이터에 거래일이 빠진 종목이 섞이는 경우는
+학습 시점에 잡지 못합니다(잡으려면 `train.py`에 같은 검사를 넣어야 하며, 이번에는 요청 범위가 아니라 넣지 않았습니다).
+
+# 다른 PC에서 이어서 작업하기 (2026-12-18 기준)
+
+## 지금 상태
+- 0~6단계 구현 완료, 웹 페이지 개편과 purge 검사 테스트까지 저장소에 올라가 있습니다. `python -m pytest` → 89 passed.
+- 기본 신호 방식은 순위(`signal.mode = rank`), 운영 모델은 `models/2026-12-18/`입니다.
+- 가상 매매 기록은 2026-12-16부터 쌓이고 있습니다(`data/predictions.csv`, `data/paper_ledger.csv`, `data/paper_equity.csv`).
+
+## 새 PC 준비 (Windows PowerShell)
+    git clone https://github.com/Mixx98/stock-predictor.git
+    cd stock-predictor
+    python -m venv .venv                                  # Python 3.11 이상 (이 PC에서는 3.13.5로 확인)
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+    .\.venv\Scripts\python.exe -m pytest                  # 89 passed가 나오면 준비 완료
+
+## 저장소에 없는 것과 다시 만드는 방법
+- `data/processed/`(변수·라벨·표본 외 예측): 용량이 커서 제외했습니다. 원본 일봉(`data/raw/`)은 저장소에 있으므로
+  `python -m src.features` → `python -m src.labels`로 다시 만듭니다. 표본 외 예측(백테스트 입력)은
+  `python -m src.train`으로 다시 만들어집니다(모델과 보고서도 새로 쓰임).
+- `site/`(웹 페이지): `python -m src.build_site` 또는 `python -m src.run_daily --skip-fetch`로 다시 만듭니다.
+- `.venv/`, `.env`: PC마다 따로 만듭니다. 텔레그램·Cloudflare 값은 저장소에 없고 GitHub Secrets에만 등록합니다(`docs/DEPLOY.md`).
+
+## 작업 전후에 할 일
+- 시작 전에 `git pull`을 합니다. GitHub Actions의 일일 실행이 `data/`에 커밋을 추가할 수 있습니다.
+- 두 PC에서 같은 날 `run_daily`를 따로 돌리면 `data/*.csv`가 충돌할 수 있으니 한쪽에서만 돌립니다.
+- 원래 PC에서는 Git이 Git Bash에서만 동작하고 `D:` 드라이브 소유권 문제로
+  `git -c safe.directory=D:/TEST ...` 형태로 실행했습니다. 새 PC에서 같은 오류가 없으면 필요 없습니다.
+- 커밋 작성자는 이 저장소에만 설정해 두었습니다(전역 설정 아님). 새 PC에서도 저장소 안에서
+  `git config user.name`과 `git config user.email`을 설정합니다(이전 커밋과 같은 GitHub 비공개 주소 사용).
+
+## 아직 하지 않은 일 (다음 작업 후보)
+1. GitHub Actions 워크플로(`daily.yml`, `retrain.yml`)의 실제 실행 결과 확인. Cloudflare secrets와
+   `CLOUDFLARE_PROJECT_NAME` 변수 등록이 먼저 필요합니다(`docs/DEPLOY.md` 2~4번).
+2. 텔레그램 알림 실제 전송 확인(토큰 등록 후).
+3. 최종 확인 구간 검증(`--use-holdout`): 규칙을 확정한 뒤 한 번만, 명시적인 지시가 있을 때 실행합니다.
+4. 한계로 남긴 것: 매수 후 보유 대비 열위, 급락 구간의 연속 손절(재진입 대기 규칙 없음), 순위 계산의 연초 구간 한계.
+5. `train.py`에 실제 데이터용 purge 검사를 넣는 일(거래일이 빠진 종목 대비). 요청 범위 밖이라 넣지 않았습니다.
+6. `python -m src.backtest` 재실행(종목별 차트 눈금 수정이 보고서에 아직 반영되지 않음).
