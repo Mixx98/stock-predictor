@@ -1,0 +1,59 @@
+# 일일 실행: 데이터 갱신 → 예측 → 가상 매매 → 웹 페이지 생성 → 알림 → data/ 커밋 → Cloudflare Pages 배포
+# 어느 단계에서든 오류가 나면 그 자리에서 멈추고 워크플로가 실패로 끝납니다.
+name: daily
+
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"   # UTC 기준 평일 22:30 (미국 정규장 마감 뒤)
+  workflow_dispatch:
+
+# 같은 저장소에 커밋하는 작업(재학습 포함)이 겹치지 않게 차례로 실행합니다.
+concurrency:
+  group: repo-write
+  cancel-in-progress: false
+
+permissions:
+  contents: write       # data/ 변경분을 커밋·푸시
+  deployments: write    # Cloudflare Pages 배포 기록
+
+jobs:
+  run-daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: 패키지 설치
+        run: python -m pip install -r requirements.txt
+
+      - name: 일일 실행
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m src.run_daily
+
+      - name: data/ 변경분 커밋과 푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "변경된 데이터가 없습니다."
+          else
+            git commit -m "일일 실행: $(date -u +%Y-%m-%d)"
+            git push
+          fi
+
+      # Cloudflare 공식 문서(Use Direct Upload with continuous integration, 2026-12-18 확인)의 방식입니다.
+      - name: Cloudflare Pages 배포
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site --project-name=${{ vars.CLOUDFLARE_PROJECT_NAME }} --branch=main
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}

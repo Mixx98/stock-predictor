@@ -1,0 +1,39 @@
+{% macro badge(decision, big=false) -%}
+<span class="badge {{ {"매수": "buy", "매도": "sell"}.get(decision, "hold") }}{% if big %} big{% endif %}">{{ decision }}</span>
+{%- endmacro %}
+
+{# 판단을 주식을 잘 모르는 사람의 말로 풀어 쓴다. #}
+{% macro decision_help(decision, holding) -%}
+{% if decision == "매수" -%}
+오를 가능성이 높다고 본 날입니다. 다음 거래일 장이 열릴 때 사는 것으로 가정합니다.
+{%- elif decision == "매도" -%}
+가지고 있던 주식을 정리하라는 신호입니다. 이 종목을 가지고 있지 않다면 할 일이 없습니다.
+{%- elif holding -%}
+이미 가지고 있는 종목입니다. 팔 조건에 닿지 않았으니 그대로 둡니다.
+{%- else -%}
+새로 살 만큼 신호가 강하지 않습니다. 사지 않고 지켜봅니다.
+{%- endif %}
+{%- endmacro %}
+
+{# 신호 세기 막대: 왼쪽 주황 구간은 매도 신호, 오른쪽 초록 구간은 매수 신호 영역이다. #}
+{% macro strength(value, buy_level, sell_level) -%}
+<div class="meter" role="img" aria-label="신호 세기 {{ value | pct(0) }}, 매수 구간은 {{ buy_level | pct(0) }} 이상">
+  <span class="zone sell" style="width: {{ "%.1f" | format(sell_level * 100) }}%"></span>
+  <span class="zone buy" style="left: {{ "%.1f" | format(buy_level * 100) }}%"></span>
+  {% if value is not none %}<span class="pin" style="left: {{ "%.1f" | format(value * 100) }}%"></span>{% endif %}
+</div>
+<div class="meter-scale"><span>약함 · 매도 구간</span><span>매수 구간 · 강함</span></div>
+{%- endmacro %}
+
+{# 기준 가격 대비 몇 % 떨어져 있는지 #}
+{% macro gap(price, base) -%}
+{% if price is not none and base %}<span class="small">현재가 대비 {{ (price / base - 1) | pct(1, true) }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro signal_rule(mode, primary, buy_level, sell_level, rank_window) -%}
+{% if mode == "rank" -%}
+이득 확률은 {{ primary }}거래일 기준 보정된 확률입니다. 판단은 순위로 합니다: 보정 전 확률이 최근 {{ rank_window }}거래일의 모든 예측 가운데 상위 {{ ((1 - buy_level) * 100) | round | int }}% 이내(순위 {{ (buy_level * 100) | round | int }}% 이상)이면 매수, 하위 {{ (sell_level * 100) | round | int }}% 이내이면 매도 신호입니다.
+{%- else -%}
+이득 확률은 {{ primary }}거래일 기준 보정된 확률입니다. {{ (buy_level * 100) | round | int }}% 이상이면 매수, {{ (sell_level * 100) | round | int }}% 이하이면 매도 신호입니다.
+{%- endif %}
+{%- endmacro %}

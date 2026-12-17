@@ -1,0 +1,60 @@
+# 주 1회 재학습: 데이터 갱신 → 변수 → 라벨 → 워크 포워드 검증과 모델 저장 → 백테스트 → 새 모델 커밋
+# 최종 확인 구간은 사용하지 않습니다(--use-holdout을 붙이지 않습니다).
+# 어느 단계에서든 오류가 나면 그 자리에서 멈추고 워크플로가 실패로 끝납니다.
+name: retrain
+
+on:
+  schedule:
+    - cron: "0 6 * * 6"   # UTC 기준 토요일 06:00
+  workflow_dispatch:
+
+concurrency:
+  group: repo-write
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: 패키지 설치
+        run: python -m pip install -r requirements.txt
+
+      - name: 테스트
+        run: python -m pytest -q
+
+      - name: 데이터 갱신
+        run: python -m src.fetch_data
+
+      - name: 변수와 라벨 계산
+        run: |
+          python -m src.features
+          python -m src.labels
+
+      - name: 워크 포워드 검증과 모델 저장
+        run: python -m src.train
+
+      - name: 백테스트
+        run: python -m src.backtest
+
+      - name: 새 모델과 보고서 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models reports data
+          if git diff --cached --quiet; then
+            echo "변경된 파일이 없습니다."
+          else
+            git commit -m "재학습: $(date -u +%Y-%m-%d)"
+            git push
+          fi

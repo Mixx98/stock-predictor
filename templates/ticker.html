@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, decision_help, strength, gap, signal_rule %}
+{% block title %}{{ ticker }} · 주식 신호 · {{ latest.data_date }}{% endblock %}
+{% block heading %}{{ ticker }}{% if names.get(ticker) %} {{ names[ticker] }}{% endif %}{% endblock %}
+{% block content %}
+{% set kind = {"매수": "buy", "매도": "sell"}.get(info.decision, "hold") %}
+<section class="card summary {{ kind }}">
+  <h2>오늘의 판단</h2>
+  <p class="headline">{{ badge(info.decision, true) }} <span class="small">{{ info.decision_note }}</span></p>
+  <p class="lead">{{ decision_help(info.decision, info.holding) }}</p>
+  {% if info.earnings_blocked %}<p class="lead"><strong>실적 발표가 임박해 신규 매수를 보류합니다.</strong> 실적 발표 전후에는 주가가 크게 움직일 수 있습니다.</p>{% endif %}
+  <div class="tiles">
+    <div class="tile">
+      <div class="label">이득 확률({{ primary }}일)</div>
+      <div class="value">{{ prob | pct }}</div>
+      {{ strength(info.rank if mode == "rank" else prob, buy_level, sell_level) }}
+      <div class="sub">{% if mode == "rank" %}순위 {{ info.rank | pct(0) }} (매수 기준 {{ buy_level | pct(0) }} 이상){% else %}매수 기준 {{ buy_level | pct(0) }} 이상{% endif %}</div>
+    </div>
+    <div class="tile">
+      <div class="label">기준 종가</div>
+      <div class="value">{{ info.close | usd }}</div>
+      <div class="sub">{{ latest.data_date }} 미국 장 마감 가격</div>
+    </div>
+    <div class="tile">
+      <div class="label">목표가 (이익 확정)</div>
+      <div class="value">{{ info.target_price | usd }}</div>
+      <div class="sub">{{ gap(info.target_price, info.close) }} · 여기까지 오르면 팝니다</div>
+    </div>
+    <div class="tile">
+      <div class="label">손절가 (손실 제한)</div>
+      <div class="value">{{ info.stop_price | usd }}</div>
+      <div class="sub">{{ gap(info.stop_price, info.close) }} · 여기까지 내리면 팝니다{% if info.trailing_stop_price is not none %} · 추적 손절가 {{ info.trailing_stop_price | usd }}{% endif %}</div>
+    </div>
+    <div class="tile">
+      <div class="label">추천 보유 기간</div>
+      <div class="value">{{ info.rec_horizon }}거래일</div>
+      <div class="sub">주말·휴장일을 빼고 센 날짜{% if info.earnings_date %} · 다음 실적 발표 {{ info.earnings_date }}{% endif %}</div>
+    </div>
+    <div class="tile">
+      <div class="label">추천 투자 금액</div>
+      <div class="value">{{ info.amount_krw | krw }}</div>
+      <div class="sub">손절 폭 {{ info.stop_width | pct }}에 맞춘 금액</div>
+    </div>
+  </div>
+  <p class="note">목표가·손절가: {{ info.price_basis }}. 모르는 말은 맨 아래 <a href="#glossary">용어 풀이</a>를 보세요.</p>
+</section>
+
+<section class="card">
+  <h2>예측 근거</h2>
+  <p class="lead">모델이 오늘 이렇게 판단한 가장 큰 이유입니다. ▲는 오를 가능성을 높인 요인, ▼는 낮춘 요인입니다.</p>
+  {% if info.reasons %}
+  <ul class="reasons large">
+    {% for x in info.reasons %}<li{% if x.direction == "높임" %} class="up"{% endif %}>{{ x.text }}</li>{% endfor %}
+  </ul>
+  <p class="note">{{ primary }}거래일 모델에서 오늘 예측에 가장 크게 영향을 준 변수 {{ info.reasons | length }}개입니다.</p>
+  {% else %}
+  <p class="note">표시할 근거가 없습니다.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>최근 1년 가격과 향후 {{ horizon_rows[-1].horizon }}거래일 예상 범위</h2>
+  <p class="lead">세로선 왼쪽은 실제 가격, 오른쪽은 모델의 예상입니다. 진한 띠 안에 들어올 가능성이 절반, 옅은 띠까지 합치면 열에 여덟입니다. 띠가 넓을수록 예측이 불확실하다는 뜻입니다.</p>
+  {{ price_chart | safe }}
+  <p class="note">띠는 모델이 예상한 종가의 80%·50% 범위, 점선은 중앙값입니다. 오늘 종가(폭 0)와 {% for r in horizon_rows %}{{ r.horizon }}{% if not loop.last %}·{% endif %}{% endfor %}일 뒤의 분위수를 직선으로 이어서 그렸습니다. 세모 표시는 이 페이지가 기록을 시작한 뒤의 매수·매도 신호입니다. 미래 날짜는 주말만 제외했습니다.</p>
+</section>
+
+<section class="card">
+  <h2>보유 기간별 예측</h2>
+  <p class="lead">며칠 동안 가지고 있느냐에 따라 달라지는 예측입니다. 색이 칠해진 줄이 추천 보유 기간입니다.</p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr><th class="left">보유 기간</th><th>이득 확률</th><th>예상 수익률(중앙값)</th><th>50% 범위</th><th>80% 범위</th></tr>
+      </thead>
+      <tbody>
+        {% for r in horizon_rows %}
+        <tr{% if r.recommended %} class="rec"{% endif %}>
+          <td class="left">{{ r.horizon }}거래일{% if r.recommended %} <span class="tag">추천</span>{% endif %}</td>
+          <td>{{ r.prob | pct }}</td>
+          <td>{{ r.q50 | pct(1, true) }}</td>
+          <td class="num">{{ r.q25 | pct(1, true) }} ~ {{ r.q75 | pct(1, true) }}</td>
+          <td class="num">{{ r.q10 | pct(1, true) }} ~ {{ r.q90 | pct(1, true) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="note">이득 확률은 다음 거래일 시가에 사서 목표가에 먼저 닿을(또는 기간이 끝났을 때 비용보다 더 벌) 확률입니다. 예상 수익률은 오늘 종가 대비 해당 일수 뒤 종가의 범위입니다. 50% 범위는 절반의 경우가, 80% 범위는 열에 여덟의 경우가 이 안에 들어온다는 뜻입니다.</p>
+</section>
+
+<p class="group-title">참고 자료 · 지금까지의 흐름과 성적</p>
+
+<section class="card">
+  <h2>이득 확률의 추이 ({{ primary }}거래일 기준)</h2>
+  <p class="lead">모델이 이 종목을 날마다 어떻게 봐 왔는지입니다. 선이 올라가면 전보다 좋게 본다는 뜻입니다.</p>
+  {% if prob_chart %}{{ prob_chart | safe }}{% else %}<p class="note">표시할 기록이 없습니다.</p>{% endif %}
+  {% if rank_chart %}
+  <h3>순위의 추이</h3>
+  <p class="lead">매수·매도 판단에 실제로 쓰는 값입니다. 위쪽 점선을 넘으면 매수 신호, 아래쪽 점선 밑이면 매도 신호입니다.</p>
+  {{ rank_chart | safe }}
+  {% endif %}
+  <p class="note">{{ signal_rule(mode, primary, buy_level, sell_level, rank_window) }} 지금의 모델로 과거 날짜를 다시 계산한 값이며, 그 날짜까지의 정보만 사용했습니다.</p>
+</section>
+
+<section class="card">
+  <h2>예측 기록</h2>
+  <p class="lead">지난 예측이 실제로 맞았는지 확인하는 표입니다. 최근 날짜가 위에 있습니다.</p>
+  {% if record_rows %}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr><th class="left">날짜</th><th>종가</th><th>이득 확률</th>{% if mode == "rank" %}<th>순위</th>{% endif %}<th class="left">판단</th><th>목표가</th><th>손절가</th><th class="left">실제 결과</th><th>실현 수익률</th><th class="left">모델</th></tr>
+      </thead>
+      <tbody>
+        {% for r in record_rows %}
+        <tr>
+          <td class="left">{{ r.date }}</td>
+          <td>{{ r.close | usd }}</td>
+          <td>{{ r.prob | pct }}</td>
+          {% if mode == "rank" %}<td>{{ r.rank | pct(0) }}</td>{% endif %}
+          <td class="left">{{ badge(r.decision) }}</td>
+          <td>{{ r.target_price | usd }}</td>
+          <td>{{ r.stop_price | usd }}</td>
+          <td class="left"><span class="{{ {"이득": "win", "손해": "loss"}.get(r.outcome, "small") }}">{{ r.outcome }}</span></td>
+          <td>{{ r.outcome_return | pct(1, true) }}</td>
+          <td class="left">{{ r.model_version }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="note">실제 결과는 그날 신호대로 다음 거래일 시가에 샀다고 가정했을 때 {{ primary }}거래일 안의 결과이며, 기간이 지나 확정되면 채워집니다.</p>
+  {% else %}
+  <p class="note">아직 예측 기록이 없습니다.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>백테스트 결과 ({{ ticker }})</h2>
+  <p class="lead">과거에 이 종목을 이 규칙대로 매매했다면 어땠을지 계산한 결과입니다. 그냥 사서 들고 있는 방법과 견주어 봅니다.</p>
+  {% if backtest_ticker %}
+  {% set b = backtest_ticker %}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr><th class="left">구분</th><th>누적 수익률</th><th>연환산 수익률</th><th>최대 낙폭</th><th>누적 수익률(원화)</th></tr>
+      </thead>
+      <tbody>
+        {% for key, name in [("strategy", "모델 전략"), ("buy_hold", "매수 후 보유")] %}
+        <tr{% if key == "strategy" %} class="rec"{% endif %}>
+          <td class="left">{{ name }}</td>
+          <td>{{ b[key].cum_return | pct(1, true) }}</td>
+          <td>{{ b[key].cagr | pct(1, true) }}</td>
+          <td>{{ b[key].max_drawdown | pct }}</td>
+          <td>{{ b[key].cum_return_krw | pct(1, true) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="note">기간 {{ backtest.start }} ~ {{ backtest.end }} (워크 포워드 표본 외 예측만 사용, 비용 차감). 거래 {{ b.trades.n_trades | int }}회, 승률 {{ b.trades.win_rate | pct }}, 손익비 {{ b.trades.payoff | num }}, 평균 보유 {{ b.trades.avg_holding | num(1) }}일, 투자 비중 {{ b.exposure | pct }}.</p>
+  {% if b.exit_reason_rows %}
+  <p class="note">청산 사유: {% for x in b.exit_reason_rows %}{{ x.label }} {{ x.share | pct(0) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  {% else %}
+  <p class="note">이 종목의 백테스트 결과가 없습니다.</p>
+  {% endif %}
+</section>
+{% endblock %}

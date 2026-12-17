@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, decision_help, strength, gap, signal_rule %}
+{% block title %}주식 신호 · {{ latest.data_date }}{% endblock %}
+{% block heading %}오늘의 주식 신호{% endblock %}
+{% block content %}
+{% set buys = signal_rows | selectattr("decision", "equalto", "매수") | list %}
+{% set sells = signal_rows | selectattr("decision", "equalto", "매도") | list %}
+{% set holds = (signal_rows | length) - (buys | length) - (sells | length) %}
+<section class="card summary{% if buys %} buy{% elif sells %} sell{% endif %}">
+  <p class="headline">
+    {% if buys %}살 만한 신호가 나온 종목: {% for r in buys %}{{ r.ticker }}{% if not loop.last %}, {% endif %}{% endfor %}{% if sells %}<br>{% endif %}{% endif %}
+    {% if sells %}팔 신호가 나온 종목: {% for r in sells %}{{ r.ticker }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
+    {% if not buys and not sells %}오늘은 새로 사거나 팔 신호가 없습니다. 그대로 지켜보는 날입니다.{% endif %}
+  </p>
+  <ul class="counts">
+    <li>{{ badge("매수") }} {{ buys | length }}개</li>
+    <li>{{ badge("매도") }} {{ sells | length }}개</li>
+    <li>{{ badge("유지") }} {{ holds }}개</li>
+    <li class="small">· 확인할 경고 {{ latest.alerts | length }}건</li>
+  </ul>
+  <ol class="steps">
+    <li>종목마다 붙은 <strong>매수 · 매도 · 유지</strong> 표시를 먼저 봅니다.</li>
+    <li>매수 신호라면 <strong>목표가</strong>(이익을 확정할 가격)와 <strong>손절가</strong>(손실을 멈출 가격)를 확인합니다.</li>
+    <li>종목 이름을 누르면 그렇게 판단한 근거와 가격 그래프가 나옵니다. 모르는 말은 맨 아래 <a href="#glossary">용어 풀이</a>에 있습니다.</li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2>경고</h2>
+  {% if latest.alerts %}
+  <p class="lead">매매하기 전에 알아 둘 일입니다.</p>
+  <ul class="alerts">
+    {% for a in latest.alerts %}
+    <li class="{{ a.level }}"><span class="kind">{{ {"performance": "성능 저하", "earnings": "실적 발표", "event": "주요 일정", "correlation": "상관관계"}.get(a.type, a.type) }}</span>{{ a.message }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="ok">현재 경고가 없습니다.</p>
+  {% endif %}
+  <p class="note">모델 성능 점검: {{ latest.monitoring.message }}</p>
+</section>
+
+<section class="card">
+  <h2>오늘의 신호</h2>
+  <p class="lead">종목마다 오늘의 판단과, 산다면 참고할 가격을 정리했습니다. 가격은 달러입니다.</p>
+  <div class="signals">
+    {% for r in signal_rows %}
+    {% set kind = {"매수": "buy", "매도": "sell"}.get(r.decision, "hold") %}
+    <article class="signal {{ kind }}">
+      <div class="head">
+        <a href="tickers/{{ r.ticker }}.html">{{ r.ticker }}{% if names.get(r.ticker) %}<span class="name">{{ names[r.ticker] }}</span>{% endif %}</a>
+        {{ badge(r.decision) }}
+      </div>
+      <p class="say">{{ decision_help(r.decision, r.holding) }} <span class="small">({{ r.decision_note }})</span></p>
+      <div>
+        <div class="prob"><span>이득 확률({{ primary }}일)</span><strong>{{ r.prob | pct }}</strong></div>
+        {{ strength(r.rank if mode == "rank" else r.prob, buy_level, sell_level) }}
+      </div>
+      <dl class="facts">
+        <div><dt>기준 종가</dt><dd>{{ r.close | usd }}</dd></div>
+        <div><dt>추천 보유 기간</dt><dd>{{ r.rec_horizon }}거래일</dd></div>
+        <div><dt>목표가 (이익 확정)</dt><dd>{{ r.target_price | usd }} {{ gap(r.target_price, r.close) }}</dd></div>
+        <div><dt>손절가 (손실 제한)</dt><dd>{{ r.stop_price | usd }} {{ gap(r.stop_price, r.close) }}</dd></div>
+        <div><dt>추적 손절가</dt><dd>{{ r.trailing_stop_price | usd }}{% if r.trailing_stop_price is none %} <span class="small">보유 중일 때만 표시</span>{% endif %}</dd></div>
+        <div><dt>추천 투자 금액</dt><dd>{{ r.amount_krw | krw }}</dd></div>
+      </dl>
+      <div class="why">
+        <span class="label">근거 요약</span>
+        <ul class="reasons">
+          {% for x in r.reasons %}<li{% if x.direction == "높임" %} class="up"{% endif %}>{{ x.text }}</li>{% endfor %}
+        </ul>
+      </div>
+      <a class="more" href="tickers/{{ r.ticker }}.html">{{ r.ticker }} 자세히 보기 →</a>
+    </article>
+    {% endfor %}
+  </div>
+  <p class="note">막대는 신호 세기입니다. 검은 표시가 오른쪽 초록 구간에 들어가면 매수 신호, 왼쪽 주황 구간이면 매도 신호 영역입니다. 가지고 있지 않은 종목은 매도 구간이어도 팔 것이 없으므로 유지로 표시됩니다.</p>
+  <p class="note">{{ signal_rule(mode, primary, buy_level, sell_level, rank_window) }}
+    목표가·손절가는 보유 중이면 진입 가격 기준, 미보유이면 기준 종가에 진입한다고 가정한 값입니다. 추적 손절가는 보유 중일 때만 표시됩니다.</p>
+</section>
+
+<p class="group-title">참고 자료 · 시장 분위기와 지금까지의 성적</p>
+
+<section class="card">
+  <h2>시장 상황</h2>
+  <p class="lead">개별 종목이 아니라 미국 주식 시장 전체의 분위기입니다.</p>
+  <div class="tiles">
+    <div class="tile">
+      <div class="label">시장 전체 흐름 (SPY)</div>
+      <div class="value">{{ market.spy_close | usd }}</div>
+      <div class="sub">{{ market.spy_sma_window }}일 이동평균 {{ market.spy_sma | usd }}보다 {{ market.spy_relation }} ({{ market.spy_gap | pct(1, true) }}). 평균보다 위면 오르는 흐름, 아래면 약한 흐름으로 봅니다.</div>
+    </div>
+    <div class="tile">
+      <div class="label">시장 불안 지수 (VIX)</div>
+      <div class="value">{{ market.vix | num(1) }}</div>
+      <div class="sub">{{ market.vix_change_window }}일 전보다 {{ "%+.1f" | format(market.vix_change) if market.vix_change is not none else "–" }}포인트. 숫자가 클수록 시장이 불안하다는 뜻입니다.</div>
+    </div>
+    <div class="tile">
+      <div class="label">시장 국면 필터</div>
+      <div class="value">{{ "켜짐" if market.regime_filter else "꺼짐" }}</div>
+      <div class="sub">{% if market.regime_filter %}SPY가 이동평균 아래이면 신규 매수 보류{% else %}SPY 위치는 참고용으로만 표시{% endif %}</div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>가상 계좌 누적 수익률 (SPY와 비교)</h2>
+  <p class="lead">실제 돈이 아니라, 이 페이지의 신호대로 사고팔았다고 가정한 연습 계좌의 성적입니다. 파란 선이 주황 선보다 위에 있으면 시장 전체보다 잘하고 있다는 뜻입니다.</p>
+  {% if equity_chart %}
+  {{ equity_chart | safe }}
+  <p class="note">{{ equity_start }}부터의 기록입니다. 현재 가상 계좌 {{ (equity_last.account - 1) | pct(1, true) }}, SPY {{ (equity_last.spy - 1) | pct(1, true) }}. 종목별로 같은 비중을 배분하고, 매수·매도마다 비용을 뺀 값입니다.</p>
+  {% else %}
+  <p class="note">가상 매매 기록이 {% if equity_start %}{{ equity_start }}에 시작되어{% else %}아직 없어{% endif %} 그래프를 그릴 만큼 쌓이지 않았습니다. 기록이 이틀 이상 쌓이면 표시됩니다.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>백테스트 요약</h2>
+  <p class="lead">과거에 이 규칙대로 매매했다면 어땠을지 계산한 결과입니다. 그냥 사서 들고 있는 방법과 견주어 봅니다.</p>
+  {% if backtest %}
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr><th class="left">구분</th><th>누적 수익률</th><th>연환산 수익률</th><th>최대 낙폭</th><th>누적 수익률(원화)</th></tr>
+      </thead>
+      <tbody>
+        {% for key, name in [("strategy", "모델 전략"), ("buy_hold", "종목 매수 후 보유"), ("spy", "SPY 매수 후 보유")] %}
+        {% set m = backtest.overall[key] %}
+        <tr{% if key == "strategy" %} class="rec"{% endif %}>
+          <td class="left">{{ name }}</td>
+          <td>{{ m.cum_return | pct(1, true) }}</td>
+          <td>{{ m.cagr | pct(1, true) }}</td>
+          <td>{{ m.max_drawdown | pct }}</td>
+          <td>{{ m.cum_return_krw | pct(1, true) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% set s = backtest.overall.strategy %}
+  <p class="note">이 기간에 모델 전략의 누적 수익률은 종목 매수 후 보유보다 <strong>{{ "낮았습니다" if s.cum_return < backtest.overall.buy_hold.cum_return else "높았습니다" }}</strong>. 규칙: {{ backtest.rule }}.</p>
+  <p class="note">기간 {{ backtest.start }} ~ {{ backtest.end }} (워크 포워드 표본 외 예측만 사용, 비용 차감). 거래 {{ s.n_trades | int }}회, 승률 {{ s.win_rate | pct }}, 손익비 {{ s.payoff | num }}, 평균 보유 {{ s.avg_holding | num(1) }}일, 투자 비중 {{ s.exposure | pct }}.</p>
+  {% else %}
+  <p class="note">백테스트 요약 파일이 없습니다. <code>python -m src.backtest</code>를 실행하면 표시됩니다.</p>
+  {% endif %}
+</section>
+{% endblock %}

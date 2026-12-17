@@ -1,0 +1,267 @@
+{
+  "trained_at": "2026-12-18T00:37:21",
+  "use_holdout": false,
+  "data_hash": "033051dc0e2fd3c1",
+  "reference": {
+    "signal_mode": "rank",
+    "horizon": 10,
+    "precision": 0.5029498525073747,
+    "precision_se": 0.013577899858953971,
+    "n_signals": 1356.0,
+    "base_rate": 0.46651725683549977
+  },
+  "features": [
+    "ret_1",
+    "ret_5",
+    "ret_10",
+    "ret_20",
+    "ret_60",
+    "sma_ratio_10",
+    "sma_ratio_20",
+    "sma_ratio_60",
+    "sma_ratio_200",
+    "macd_hist_pct",
+    "rsi_14",
+    "bb_pos",
+    "vol_20",
+    "vol_60",
+    "atr_pct",
+    "vol_ratio",
+    "volume_ratio",
+    "dist_high_60",
+    "dist_low_60",
+    "spy_ret_5",
+    "spy_ret_20",
+    "spy_sma_ratio_200",
+    "vix",
+    "vix_chg_5",
+    "tnx_chg_20",
+    "dxy_ret_20",
+    "rel_ret_20"
+  ],
+  "config": {
+    "tickers": [
+      "TSLA",
+      "AAPL",
+      "KO",
+      "XOM",
+      "INTC"
+    ],
+    "benchmark": "SPY",
+    "train_tickers": [],
+    "market_tickers": {
+      "vix": "^VIX",
+      "tnx": "^TNX",
+      "dxy": "DX-Y.NYB",
+      "usdkrw": "KRW=X"
+    },
+    "start_date": "2011-01-01",
+    "horizons": [
+      5,
+      10,
+      20
+    ],
+    "primary_horizon": 10,
+    "label": {
+      "mode": "volatility",
+      "vol_window": 20,
+      "tp_mult": 1.0,
+      "sl_mult": 0.6,
+      "fixed_tp": 0.05,
+      "fixed_sl": 0.03
+    },
+    "cost_per_side": 0.0015,
+    "signal": {
+      "mode": "rank",
+      "buy_threshold": 0.6,
+      "sell_threshold": 0.45,
+      "rank_window": 252,
+      "buy_top_fraction": 0.1,
+      "sell_bottom_fraction": 0.4
+    },
+    "validation": {
+      "first_test_year": 2017,
+      "purge_days": 20,
+      "holdout_days": 252
+    },
+    "risk": {
+      "capital_krw": 10000000,
+      "risk_per_trade": 0.01,
+      "max_position_ratio": 0.3
+    },
+    "filters": {
+      "earnings_block_days": 3,
+      "regime_filter": false
+    },
+    "monitoring": {
+      "window": 30,
+      "tolerance": 0.1
+    },
+    "correlation": {
+      "window": 60,
+      "threshold": 0.7
+    },
+    "seed": 42,
+    "model": {
+      "n_seeds": 5,
+      "num_boost_round": 2000,
+      "early_stopping_rounds": 100,
+      "min_boost_round": 1,
+      "calibration_min_prior_folds": 3,
+      "early_stopping_fraction": 0.15,
+      "quantiles": [
+        0.1,
+        0.25,
+        0.5,
+        0.75,
+        0.9
+      ],
+      "lgbm_params": {
+        "num_leaves": 15,
+        "max_depth": 4,
+        "learning_rate": 0.03,
+        "min_data_in_leaf": 100,
+        "feature_fraction": 0.7,
+        "bagging_fraction": 0.7,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0
+      },
+      "logistic": {
+        "alpha": 1.0,
+        "max_iter": 1000
+      }
+    },
+    "features": {
+      "return_windows": [
+        1,
+        5,
+        10,
+        20,
+        60
+      ],
+      "sma_windows": [
+        10,
+        20,
+        60,
+        200
+      ],
+      "macd": {
+        "fast": 12,
+        "slow": 26,
+        "signal": 9
+      },
+      "rsi_window": 14,
+      "bollinger": {
+        "window": 20,
+        "num_std": 2.0
+      },
+      "vol_windows": [
+        20,
+        60
+      ],
+      "atr_window": 14,
+      "volume_window": 20,
+      "range_window": 60,
+      "market": {
+        "spy_return_windows": [
+          5,
+          20
+        ],
+        "relative_return_window": 20,
+        "spy_sma_window": 200,
+        "vix_change_window": 5,
+        "tnx_change_window": 20,
+        "dxy_return_window": 20
+      }
+    },
+    "data": {
+      "market_timezone": "America/New_York",
+      "market_close_time": "16:00",
+      "skip_volume_check": [
+        "^VIX",
+        "^TNX",
+        "DX-Y.NYB",
+        "KRW=X"
+      ]
+    },
+    "backtest": {
+      "trading_days_per_year": 252
+    },
+    "paths": {
+      "raw_dir": "data/raw",
+      "processed_dir": "data/processed",
+      "models_dir": "models",
+      "reports_dir": "reports",
+      "site_dir": "site"
+    },
+    "experiment": null
+  },
+  "versions": {
+    "lightgbm": "4.7.0",
+    "scikit-learn": "1.10.0",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5"
+  },
+  "horizons": {
+    "5": {
+      "train_rows": 17710,
+      "train_start": "2011-10-17",
+      "train_end": "2025-11-14",
+      "classifier_best_iterations": [
+        28,
+        31,
+        23,
+        45,
+        30
+      ],
+      "quantile_best_iterations": {
+        "0.1": 74,
+        "0.25": 89,
+        "0.5": 22,
+        "0.75": 45,
+        "0.9": 68
+      },
+      "calibration_rows": 11155
+    },
+    "10": {
+      "train_rows": 17710,
+      "train_start": "2011-10-17",
+      "train_end": "2025-11-14",
+      "classifier_best_iterations": [
+        58,
+        72,
+        53,
+        18,
+        35
+      ],
+      "quantile_best_iterations": {
+        "0.1": 101,
+        "0.25": 93,
+        "0.5": 31,
+        "0.75": 38,
+        "0.9": 73
+      },
+      "calibration_rows": 11155
+    },
+    "20": {
+      "train_rows": 17710,
+      "train_start": "2011-10-17",
+      "train_end": "2025-11-14",
+      "classifier_best_iterations": [
+        40,
+        37,
+        40,
+        74,
+        44
+      ],
+      "quantile_best_iterations": {
+        "0.1": 110,
+        "0.25": 68,
+        "0.5": 13,
+        "0.75": 19,
+        "0.9": 42
+      },
+      "calibration_rows": 11155
+    }
+  }
+}

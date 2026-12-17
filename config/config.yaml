@@ -1,0 +1,168 @@
+# stock-predictor 설정 파일. 모든 설정값은 여기에서만 관리합니다.
+
+tickers: [TSLA, AAPL, KO, XOM, INTC]
+benchmark: SPY
+
+# 학습에만 쓰는 추가 종목(신호와 평가·백테스트는 tickers에만 적용). 기본은 없음.
+train_tickers: []
+
+# 시장 지표 티커(yfinance 기호)
+market_tickers:
+  vix: "^VIX"        # 변동성 지수
+  tnx: "^TNX"        # 미국 10년 국채 금리
+  dxy: "DX-Y.NYB"    # 달러 인덱스
+  usdkrw: "KRW=X"    # 원/달러 환율
+
+start_date: "2011-01-01"
+
+horizons: [5, 10, 20]
+primary_horizon: 10
+
+label:
+  mode: volatility   # volatility 또는 fixed
+  vol_window: 20
+  tp_mult: 1.0
+  sl_mult: 0.6
+  fixed_tp: 0.05
+  fixed_sl: 0.03
+
+cost_per_side: 0.0015  # 수수료와 슬리피지를 합친 편도 비용
+
+signal:
+  # mode: threshold = 보정된 확률을 고정 기준값과 비교(원래 명세)
+  #       rank      = 최근 rank_window 거래일의 예측(모든 신호 종목) 안에서의 순위로 판단
+  # 2026-12-18부터 기본값은 rank (이유는 docs/SPEC.md 끝의 "명세 변경 기록" 참고)
+  mode: rank
+  buy_threshold: 0.60
+  sell_threshold: 0.45
+  rank_window: 252
+  buy_top_fraction: 0.10      # rank 모드: 순위가 상위 10% 이내이면 매수 신호
+  sell_bottom_fraction: 0.40  # rank 모드: 순위가 하위 40% 이내이면 매도 신호
+
+validation:
+  first_test_year: 2017
+  purge_days: 20
+  holdout_days: 252
+
+risk:
+  capital_krw: 10000000
+  risk_per_trade: 0.01
+  max_position_ratio: 0.3
+
+filters:
+  earnings_block_days: 3
+  regime_filter: false
+
+monitoring:
+  window: 30
+  tolerance: 0.10
+
+correlation:
+  window: 60
+  threshold: 0.7
+
+seed: 42
+
+# 모델 학습 관련 값(명세의 "모델" 절)
+model:
+  n_seeds: 5                      # 시드가 다른 분류 모델 개수(확률 평균)
+  num_boost_round: 2000           # 조기 종료 전 최대 반복 횟수
+  early_stopping_rounds: 100
+  min_boost_round: 1              # 조기 종료가 이보다 일찍 멈춰도 최소 이만큼의 반복을 사용
+  calibration_min_prior_folds: 3  # 과거 표본 외 예측이 이 연도 수 이상일 때만 확률 보정
+  early_stopping_fraction: 0.15   # 학습 구간의 마지막 15%를 조기 종료용 검증 구간으로 사용
+  quantiles: [0.1, 0.25, 0.5, 0.75, 0.9]
+  lgbm_params:
+    num_leaves: 15
+    max_depth: 4
+    learning_rate: 0.03
+    min_data_in_leaf: 100
+    feature_fraction: 0.7
+    bagging_fraction: 0.7
+    bagging_freq: 1
+    lambda_l2: 1.0
+  logistic:
+    alpha: 1.0      # L2 규제 강도(scikit-learn 1.10부터 C 대신 alpha를 사용, alpha = 1/C)
+    max_iter: 1000
+
+# 변수 계산에 쓰는 기간 값(명세의 "입력 변수" 절)
+features:
+  return_windows: [1, 5, 10, 20, 60]
+  sma_windows: [10, 20, 60, 200]
+  macd: {fast: 12, slow: 26, signal: 9}
+  rsi_window: 14
+  bollinger: {window: 20, num_std: 2.0}
+  vol_windows: [20, 60]
+  atr_window: 14
+  volume_window: 20
+  range_window: 60
+  market:
+    spy_return_windows: [5, 20]
+    relative_return_window: 20
+    spy_sma_window: 200
+    vix_change_window: 5
+    tnx_change_window: 20
+    dxy_return_window: 20
+
+# 데이터 수집 관련 값
+data:
+  market_timezone: "America/New_York"
+  market_close_time: "16:00"   # 미국 정규장 종료 시각(현지 시간)
+  # 거래량이 의미 없는 지수·환율 티커는 거래량 0 검사를 건너뜁니다.
+  skip_volume_check: ["^VIX", "^TNX", "DX-Y.NYB", "KRW=X"]
+
+# 백테스트 관련 값
+backtest:
+  trading_days_per_year: 252
+
+# 실험: 기본 설정 위에 덮어쓸 값. `--experiment 이름`으로 실행하면 결과 파일 이름에
+# `_이름`이 붙고, 기본 결과와 모델은 건드리지 않는다.
+experiments:
+  min_rounds:
+    model:
+      min_boost_round: 50
+  threshold:           # 원래 명세의 고정 기준값 방식(비교용)
+    signal:
+      mode: threshold
+  rank_min_rounds:
+    signal:
+      mode: rank
+    model:
+      min_boost_round: 50
+  universe:
+    train_tickers: [MSFT, GOOGL, AMZN, NVDA, JPM, BAC, WFC, GS, JNJ, PFE,
+                    MRK, UNH, PG, PEP, WMT, COST, HD, MCD, NKE, DIS,
+                    CVX, COP, CAT, BA, MMM, IBM, CSCO, ORCL, VZ, T]
+
+# 일일 실행 관련 값
+daily:
+  history_days: 252        # 웹 페이지에 보여 줄 확률 추이·가격 차트의 기간(거래일)
+  event_window_days: 5     # FOMC·CPI 일정이 이 일수(달력 기준) 이내이면 알림
+
+site:
+  price_history_days: 252  # 종목 페이지 가격 차트의 기간(거래일)
+  forecast_days: 20        # 예상 범위를 그리는 기간(거래일)
+  record_rows: 60          # 예측 기록 표에 보여 줄 최근 행 수
+  plotly_js: assets/plotly.min.js   # site/ 안에 복사해 두는 Plotly 스크립트(서버·CDN 없이 동작)
+  favicon: assets/favicon.svg       # 웹 페이지 아이콘(원본은 templates/favicon.svg)
+  # 종목 기호 옆에 보여 줄 회사 이름(화면 표시용). 없는 종목은 기호만 표시한다.
+  ticker_names: {TSLA: 테슬라, AAPL: 애플, KO: 코카콜라, XOM: 엑슨모빌, INTC: 인텔}
+  backtest_summary: backtest_summary.json   # reports/ 안의 백테스트 요약 파일
+
+notify:
+  alert_levels: [warning]   # 텔레그램으로 알릴 경고 수준(info는 웹 페이지에만 표시)
+  telegram_api: "https://api.telegram.org/bot{token}/sendMessage"
+  timeout_seconds: 20
+
+paths:
+  predictions: data/predictions.csv
+  paper_ledger: data/paper_ledger.csv
+  paper_equity: data/paper_equity.csv
+  latest: data/latest.json
+  events: config/events.yaml
+  templates_dir: templates
+  raw_dir: data/raw
+  processed_dir: data/processed
+  models_dir: models
+  reports_dir: reports
+  site_dir: site

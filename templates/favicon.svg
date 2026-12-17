@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="주식 신호">
+  <rect width="64" height="64" rx="14" fill="#1b4f9c"/>
+  <path d="M12 46h40" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3" stroke-linecap="round"/>
+  <path d="M13 38l11-10 9 7 16-17" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="49" cy="18" r="6.5" fill="#35d0a5" stroke="#1b4f9c" stroke-width="2.5"/>
+</svg>
