@@ -1,0 +1,299 @@
+{
+  "trained_at": "2026-12-19T11:51:48",
+  "use_holdout": false,
+  "data_hash": "3b49bc9ec7125c58",
+  "reference": {
+    "signal_mode": "rank",
+    "horizon": 10,
+    "precision": 0.5032918800292612,
+    "precision_se": 0.013523102330970283,
+    "n_signals": 1367.0,
+    "base_rate": 0.46663681146439767
+  },
+  "features": [
+    "ret_1",
+    "ret_5",
+    "ret_10",
+    "ret_20",
+    "ret_60",
+    "sma_ratio_10",
+    "sma_ratio_20",
+    "sma_ratio_60",
+    "sma_ratio_200",
+    "macd_hist_pct",
+    "rsi_14",
+    "bb_pos",
+    "vol_20",
+    "vol_60",
+    "atr_pct",
+    "vol_ratio",
+    "volume_ratio",
+    "dist_high_60",
+    "dist_low_60",
+    "spy_ret_5",
+    "spy_ret_20",
+    "spy_sma_ratio_200",
+    "vix",
+    "vix_chg_5",
+    "tnx_chg_20",
+    "dxy_ret_20",
+    "rel_ret_20"
+  ],
+  "config": {
+    "tickers": [
+      "TSLA",
+      "AAPL",
+      "KO",
+      "XOM",
+      "INTC"
+    ],
+    "benchmark": "SPY",
+    "train_tickers": [],
+    "market_tickers": {
+      "vix": "^VIX",
+      "tnx": "^TNX",
+      "dxy": "DX-Y.NYB",
+      "usdkrw": "KRW=X"
+    },
+    "start_date": "2011-01-01",
+    "horizons": [
+      5,
+      10,
+      20
+    ],
+    "primary_horizon": 10,
+    "label": {
+      "mode": "volatility",
+      "vol_window": 20,
+      "tp_mult": 1.0,
+      "sl_mult": 0.6,
+      "fixed_tp": 0.05,
+      "fixed_sl": 0.03
+    },
+    "cost_per_side": 0.0015,
+    "signal": {
+      "mode": "rank",
+      "buy_threshold": 0.6,
+      "sell_threshold": 0.45,
+      "rank_window": 252,
+      "buy_top_fraction": 0.1,
+      "sell_bottom_fraction": 0.4
+    },
+    "validation": {
+      "first_test_year": 2017,
+      "purge_days": 20,
+      "holdout_days": 252
+    },
+    "risk": {
+      "capital_krw": 10000000,
+      "risk_per_trade": 0.01,
+      "max_position_ratio": 0.3
+    },
+    "filters": {
+      "earnings_block_days": 3,
+      "regime_filter": false
+    },
+    "monitoring": {
+      "window": 30,
+      "tolerance": 0.1
+    },
+    "correlation": {
+      "window": 60,
+      "threshold": 0.7
+    },
+    "seed": 42,
+    "model": {
+      "n_seeds": 5,
+      "num_boost_round": 2000,
+      "early_stopping_rounds": 100,
+      "min_boost_round": 1,
+      "calibration_min_prior_folds": 3,
+      "early_stopping_fraction": 0.15,
+      "quantiles": [
+        0.1,
+        0.25,
+        0.5,
+        0.75,
+        0.9
+      ],
+      "lgbm_params": {
+        "num_leaves": 15,
+        "max_depth": 4,
+        "learning_rate": 0.03,
+        "min_data_in_leaf": 100,
+        "feature_fraction": 0.7,
+        "bagging_fraction": 0.7,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0
+      },
+      "logistic": {
+        "alpha": 1.0,
+        "max_iter": 1000
+      }
+    },
+    "features": {
+      "return_windows": [
+        1,
+        5,
+        10,
+        20,
+        60
+      ],
+      "sma_windows": [
+        10,
+        20,
+        60,
+        200
+      ],
+      "macd": {
+        "fast": 12,
+        "slow": 26,
+        "signal": 9
+      },
+      "rsi_window": 14,
+      "bollinger": {
+        "window": 20,
+        "num_std": 2.0
+      },
+      "vol_windows": [
+        20,
+        60
+      ],
+      "atr_window": 14,
+      "volume_window": 20,
+      "range_window": 60,
+      "market": {
+        "spy_return_windows": [
+          5,
+          20
+        ],
+        "relative_return_window": 20,
+        "spy_sma_window": 200,
+        "vix_change_window": 5,
+        "tnx_change_window": 20,
+        "dxy_return_window": 20
+      }
+    },
+    "data": {
+      "market_timezone": "America/New_York",
+      "market_close_time": "16:00",
+      "skip_volume_check": [
+        "^VIX",
+        "^TNX",
+        "DX-Y.NYB",
+        "KRW=X"
+      ]
+    },
+    "backtest": {
+      "trading_days_per_year": 252
+    },
+    "daily": {
+      "history_days": 252,
+      "event_window_days": 5
+    },
+    "site": {
+      "price_history_days": 252,
+      "forecast_days": 20,
+      "record_rows": 60,
+      "plotly_js": "assets/plotly.min.js",
+      "favicon": "assets/favicon.svg",
+      "ticker_names": {
+        "TSLA": "테슬라",
+        "AAPL": "애플",
+        "KO": "코카콜라",
+        "XOM": "엑슨모빌",
+        "INTC": "인텔"
+      },
+      "backtest_summary": "backtest_summary.json"
+    },
+    "notify": {
+      "alert_levels": [
+        "warning"
+      ],
+      "telegram_api": "https://api.telegram.org/bot{token}/sendMessage",
+      "timeout_seconds": 20
+    },
+    "paths": {
+      "predictions": "data/predictions.csv",
+      "paper_ledger": "data/paper_ledger.csv",
+      "paper_equity": "data/paper_equity.csv",
+      "latest": "data/latest.json",
+      "events": "config/events.yaml",
+      "templates_dir": "templates",
+      "raw_dir": "data/raw",
+      "processed_dir": "data/processed",
+      "models_dir": "models",
+      "reports_dir": "reports",
+      "site_dir": "site"
+    },
+    "experiment": null
+  },
+  "versions": {
+    "lightgbm": "4.7.0",
+    "scikit-learn": "1.10.0",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5"
+  },
+  "horizons": {
+    "5": {
+      "train_rows": 17720,
+      "train_start": "2011-10-17",
+      "train_end": "2025-11-18",
+      "classifier_best_iterations": [
+        26,
+        27,
+        28,
+        45,
+        95
+      ],
+      "quantile_best_iterations": {
+        "0.1": 84,
+        "0.25": 86,
+        "0.5": 36,
+        "0.75": 48,
+        "0.9": 67
+      },
+      "calibration_rows": 11165
+    },
+    "10": {
+      "train_rows": 17720,
+      "train_start": "2011-10-17",
+      "train_end": "2025-11-18",
+      "classifier_best_iterations": [
+        57,
+        25,
+        33,
+        17,
+        11
+      ],
+      "quantile_best_iterations": {
+        "0.1": 106,
+        "0.25": 93,
+        "0.5": 17,
+        "0.75": 41,
+        "0.9": 74
+      },
+      "calibration_rows": 11165
+    },
+    "20": {
+      "train_rows": 17720,
+      "train_start": "2011-10-17",
+      "train_end": "2025-11-18",
+      "classifier_best_iterations": [
+        40,
+        43,
+        50,
+        44,
+        35
+      ],
+      "quantile_best_iterations": {
+        "0.1": 119,
+        "0.25": 100,
+        "0.5": 13,
+        "0.75": 19,
+        "0.9": 36
+      },
+      "calibration_rows": 11165
+    }
+  }
+}
