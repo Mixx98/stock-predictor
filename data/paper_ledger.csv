@@ -1,2 +1,2 @@
 ticker,status,signal_date,entry_date,entry_price,horizon,target_price,stop_price,trailing_stop_price,days_held,pending_exit,exit_date,exit_price,exit_reason,holding_days,net_return
-INTC,open,2026-12-16,2026-12-17,54.93000030517578,20,69.63642744732549,46.10614401988596,49.17820808578845,1,,,,,,
+INTC,open,2026-12-16,2026-12-17,54.93000030517578,20,69.63642744732549,46.10614401988596,49.69021929709073,3,,,,,,
