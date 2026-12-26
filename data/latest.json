@@ -1,11 +1,11 @@
 {
-  "generated_at_kst": "2026-12-25 11:44",
+  "generated_at_kst": "2026-12-26 11:32",
   "data_date": "2026-12-24",
   "model_version": "2026-12-19",
   "signal_mode": "rank",
   "market": {
     "spy_close": 740.22998046875,
-    "spy_sma": 732.8496752929688,
+    "spy_sma": 732.8496755981446,
     "spy_sma_window": 200,
     "spy_above_sma": true,
     "regime_filter": false,
@@ -89,7 +89,7 @@
           "q25": -0.05448345999449352,
           "q50": 0.004015976195928285,
           "q75": 0.0494852335295834,
-          "q90": 0.10137404046708137
+          "q90": 0.10076412267211195
         },
         "20": {
           "q10": -0.13747085611283766,
@@ -869,12 +869,12 @@
       "decision_note": "미보유",
       "holding": false,
       "rec_horizon": 20,
-      "target_price": 366.1543942828505,
-      "stop_price": 333.3793849146647,
+      "target_price": 366.15439428285066,
+      "stop_price": 333.37938491466457,
       "trailing_stop_price": null,
       "price_basis": "기준 종가에 진입한다고 가정",
-      "stop_width": 0.03555595809770506,
-      "amount_krw": 2812468.158647494,
+      "stop_width": 0.03555595809770536,
+      "amount_krw": 2812468.1586474697,
       "reasons": [
         {
           "feature": "tnx_chg_20",
@@ -897,7 +897,7 @@
         {
           "feature": "macd_hist_pct",
           "label": "MACD 히스토그램(종가 대비)",
-          "value": 0.001206834308912998,
+          "value": 0.0012068343085445466,
           "value_text": "+0.1%",
           "contribution": 0.0086785737579531,
           "direction": "높임",
@@ -908,7 +908,7 @@
       "rank": 0.5472222222222223,
       "score": 0.5472222222222223,
       "buy_signal": false,
-      "sigma": 0.013250923218600438,
+      "sigma": 0.01325092321860055,
       "earnings_date": "2027-01-28",
       "earnings_blocked": false,
       "probs": {
@@ -1710,10 +1710,10 @@
       "holding": false,
       "rec_horizon": 20,
       "target_price": 97.37285238765291,
-      "stop_price": 92.088288079127,
+      "stop_price": 92.08828807912701,
       "trailing_stop_price": null,
       "price_basis": "기준 종가에 진입한다고 가정",
-      "stop_width": 0.02106635082519574,
+      "stop_width": 0.021066350825195628,
       "amount_krw": 3000000.0,
       "reasons": [
         {
@@ -1728,7 +1728,7 @@
         {
           "feature": "macd_hist_pct",
           "label": "MACD 히스토그램(종가 대비)",
-          "value": -0.0019062155159160982,
+          "value": -0.001906215515978507,
           "value_text": "-0.2%",
           "contribution": -0.01901764981533076,
           "direction": "낮춤",
@@ -1748,7 +1748,7 @@
       "rank": 0.19087301587301586,
       "score": 0.19087301587301586,
       "buy_signal": false,
-      "sigma": 0.007850965413832744,
+      "sigma": 0.007850965413832702,
       "earnings_date": "2027-02-09",
       "earnings_blocked": false,
       "probs": {
@@ -2549,12 +2549,12 @@
       "decision_note": "미보유",
       "holding": false,
       "rec_horizon": 20,
-      "target_price": 173.19529252292972,
-      "stop_price": 152.33883034561717,
+      "target_price": 173.1952925229297,
+      "stop_price": 152.3388303456172,
       "trailing_stop_price": null,
       "price_basis": "기준 종가에 진입한다고 가정",
-      "stop_width": 0.048833498611754504,
-      "amount_krw": 2047774.6391885472,
+      "stop_width": 0.048833498611754386,
+      "amount_krw": 2047774.639188552,
       "reasons": [
         {
           "feature": "tnx_chg_20",
@@ -2568,7 +2568,7 @@
         {
           "feature": "macd_hist_pct",
           "label": "MACD 히스토그램(종가 대비)",
-          "value": 0.005740070495865222,
+          "value": 0.005740070492618191,
           "value_text": "+0.6%",
           "contribution": 0.0257984293086292,
           "direction": "높임",
@@ -2588,7 +2588,7 @@
       "rank": 0.6646825396825397,
       "score": 0.6646825396825397,
       "buy_signal": false,
-      "sigma": 0.018199170412504115,
+      "sigma": 0.01819917041250407,
       "earnings_date": "2027-01-29",
       "earnings_blocked": false,
       "probs": {
@@ -3399,7 +3399,7 @@
         {
           "feature": "vol_60",
           "label": "60일 변동성",
-          "value": 0.06515155622660831,
+          "value": 0.0651515562266083,
           "value_text": "6.52%",
           "contribution": 0.20415603501737886,
           "direction": "높임",
